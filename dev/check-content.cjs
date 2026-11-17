@@ -31,7 +31,8 @@ const LINES = S.lines.map((L) => {
   if (!eps.length) { warn(`line "${L.dynasty}" has no content yet — in production, nothing published`); return null; }
   if (missing) warn(`line "${L.dynasty}" declares ${L.count} episodes, ${eps.length} written so far`);
   if (missing !== L.count - eps.length) fail(`line "${L.dynasty}" has a hole: ${eps.map((e) => e.num).join(",")} of ${L.count}`);
-  if (!L.ogArt || !fs.existsSync(path.join(ROOT, L.ogArt))) (missing ? warn : fail)(`line "${L.dynasty}" ogArt missing: ${L.ogArt}`);
+  if (!L.ogArt) fail(`line "${L.dynasty}" has no ogArt declared`);
+  else if (!fs.existsSync(path.join(ROOT, L.ogArt))) warn(`line "${L.dynasty}" ogArt local master missing: ${L.ogArt}`);
   if (!L.ogAlt) fail(`line "${L.dynasty}" has no ogAlt`);
   return Object.assign({}, L, { eps, dname: d ? d.name : L.dynasty });
 }).filter(Boolean);
@@ -39,6 +40,9 @@ const LINES = S.lines.map((L) => {
 // Which episode a published path points at, for the appearsIn checks below.
 const EPKEY = {};
 for (const L of LINES) for (const e of L.eps) EPKEY[e.path] = e.key;
+// Every published episode by content id, for EP.next cross-references.
+const BYID = {};
+for (const L of LINES) for (const e of L.eps) BYID[window[e.key].id] = { L, e, E: window[e.key] };
 
 // reader.js resolves a speaker's colour from the manifest (who = person id without
 // hyphens) plus its EXTRA block for panel speakers outside the cast. Mirror that here.
@@ -56,7 +60,10 @@ for (const L of LINES) for (const { num, key } of L.eps) {
   console.log(L.dynasty, num, E.id, E.title, "panels=" + E.panels.length, "myths=" + E.myths.length, "sources=" + E.sources.length);
   if (E.dynasty !== L.dname) fail(`${key} says dynasty="${E.dynasty}" but its line is "${L.dname}"`);
   E.panels.forEach((p, i) => {
-    if (!fs.existsSync(path.join(ROOT, p.art))) fail("missing master " + p.art);
+    // PNG masters live outside the repo (the shipped pages use the webp/avif derivatives,
+    // and the build's image audit checks those on every page), so a missing master only
+    // means "cannot re-run the image pipeline here" — warn, don't fail the tree.
+    if (!fs.existsSync(path.join(ROOT, p.art))) warn("missing local master " + p.art);
     if (!p.caption) fail(key + " panel " + (i + 1) + " has no caption");
     if (!p.sima || !p.sima.text || !p.sima.source || !p.sima.tag) fail(key + " panel " + (i + 1) + " has an incomplete note");
     for (const b of (p.bubbles || [])) {
@@ -69,10 +76,20 @@ for (const L of LINES) for (const { num, key } of L.eps) {
     if (q.id || q.hanzi || q.years || q.portrait) fail(key + " person " + q.name + " re-declares identity that content/site.js owns");
     if ("role" in q && !q.role) fail(key + " person " + q.name + " has an empty role");
   });
+  // Editorial "where next" picks carry the target's title/sub/path by value so the
+  // browser can render them without loading other episodes; this check is what keeps
+  // those copies honest when the target episode is renamed or renumbered.
+  for (const n of (E.next || [])) {
+    const t = BYID[n.id];
+    if (!t) { fail(key + " next points at unknown episode id: " + n.id); continue; }
+    if (n.title !== t.E.title) fail(`${key} next "${n.id}" title drifted: says "${n.title}", target is "${t.E.title}"`);
+    if (n.sub !== t.E.subtitle) fail(`${key} next "${n.id}" subtitle drifted: says "${n.sub}", target is "${t.E.subtitle}"`);
+    if (n.path !== "../" + pad(t.e.num) + "/") fail(`${key} next "${n.id}" path should be ../${pad(t.e.num)}/`);
+  }
 }
 
 for (const p of S.people) {
-  if (!fs.existsSync(path.join(ROOT, p.portrait))) fail("missing portrait " + p.portrait);
+  if (!fs.existsSync(path.join(ROOT, p.portrait))) warn("missing local portrait master " + p.portrait);
   for (const a of p.appearsIn) {
     const E = window[EPKEY[a.ep]];
     if (!E) { fail("bad episode path in " + p.id + ": " + a.ep); continue; }
@@ -84,3 +101,6 @@ for (const p of S.people) {
 }
 
 console.log(bad ? "\nFAIL " + bad + " problem(s)" : "\ncontent cross-check: clean");
+// A FAIL that exits 0 is invisible to CI and to whoever runs `npm run build` next;
+// the missing-master warnings above are reported but deliberately not fatal.
+process.exit(bad ? 1 : 0);

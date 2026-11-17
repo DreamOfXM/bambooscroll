@@ -20,8 +20,8 @@ const S = REG.SITE;
 // One manifest entry per published line, declared in content/site.js. Every episode
 // page, og card, breadcrumb, sitemap row and 404 link below is generated from this
 // list, so a new dynasty means content files plus a line entry — never an edit here.
-const DATA = REG.data;
 const LINES = REG.published;
+const pad = REG.pad;
 
 const pages = require(path.join(ROOT, "pages.js"));
 const reader = require(path.join(ROOT, "reader.js"));
@@ -107,10 +107,17 @@ const comicStory = (E, pth, og, modified) => ({
 
 const HOME = ["Bamboo Scroll", "/"];
 
+// Every page renders content/site.js (shared people, glossary, lines), plus its own
+// episode file when it has one. lastmod below is computed from exactly this list, so
+// touching one episode no longer repaints the dates of the whole sitemap.
+const SHARED = ["content/site.js"];
+const epFile = (L, n) => `content/${L.dir}${pad(n)}.js`;
+
 const PAGES = [
   {
     path: "/", file: "index.html",
     og: "assets/og-bamboo-scroll.jpg", ogAlt: "Three banners on three hills at dawn",
+    deps: SHARED,
     ld: () => [{
       "@type": "WebSite", name: "Bamboo Scroll", alternateName: "竹簡", url: url(""),
       description: "Free English webcomics of Chinese history, told only from the official histories.",
@@ -121,6 +128,7 @@ const PAGES = [
   ...LINES.map((L) => ({
     path: "/dynasty/" + L.dynasty + "/", file: "dynasty/" + L.dynasty + "/index.html",
     og: L.ogFile, ogAlt: L.ogAlt,
+    deps: SHARED.concat(L.eps.map((e) => epFile(L, e.num))),
     ld: () => [{
       "@type": "CollectionPage", name: L.name + " " + L.hanzi + " · Bamboo Scroll", url: url("dynasty/" + L.dynasty + "/"),
       about: { "@type": "Thing", name: L.name, alternateName: L.hanzi },
@@ -130,6 +138,7 @@ const PAGES = [
   {
     path: "/people/", file: "people/index.html",
     og: "assets/og-bamboo-scroll.jpg", ogAlt: "Three banners on three hills at dawn",
+    deps: SHARED,
     ld: () => [{
       "@type": "CollectionPage", name: "People · Bamboo Scroll", url: url("people/"),
       mainEntity: {
@@ -143,17 +152,20 @@ const PAGES = [
   ...S.people.map((p) => ({
     path: "/people/" + p.id + "/", file: "people/" + p.id + "/index.html",
     og: "assets/og-person-" + p.id.replace(/-/g, "") + ".jpg", ogAlt: "Portrait of " + p.name,
+    deps: SHARED,
     ld: () => [personNode(p), crumb([HOME, ["People", "people/"], [p.name, "people/" + p.id + "/"]])]
   })),
   {
     path: "/glossary/", file: "glossary/index.html",
     og: "assets/og-bamboo-scroll.jpg", ogAlt: "Three banners on three hills at dawn",
+    deps: SHARED,
     ld: () => [{ "@type": "WebPage", name: "Glossary · Bamboo Scroll", url: url("glossary/") },
       crumb([HOME, ["Glossary", "glossary/"]])]
   },
   {
     path: "/method/", file: "method/index.html",
     og: "assets/og-bamboo-scroll.jpg", ogAlt: "Three banners on three hills at dawn",
+    deps: SHARED,
     ld: () => [{ "@type": "AboutPage", name: "Method · Bamboo Scroll", url: url("method/") },
       crumb([HOME, ["Method", "method/"]])]
   },
@@ -162,8 +174,9 @@ const PAGES = [
   ...LINES.flatMap((L) => L.eps.map((e) => {
     const E = e.E;
     return {
-      path: "/" + e.path, file: e.path + "index.html", epKey: e.key,
+      path: "/" + e.path, file: e.path + "index.html", epKey: e.key, line: L,
       og: e.og, ogAlt: E.heroAlt || E.panels[0].caption,
+      deps: SHARED.concat([epFile(L, e.num)]),
       ld: (pg) => [comicStory(E, e.path, e.og, pg.lastmod),
         crumb([HOME, [L.name, "dynasty/" + L.dynasty + "/"], ["Episode " + e.num + " · " + E.title, e.path]])]
     };
@@ -211,7 +224,7 @@ function injectSeo(html, block) {
 // ---- build ------------------------------------------------------------------
 
 let written = 0;
-const DATAABS = DATA.map((f) => path.join(ROOT, f));
+let unchanged = 0;
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
 // Loaded by every page in the browser, but not content: kept out of lastmod (which feeds
 // sitemap.xml) and folded into the cache-buster instead, so a script-only edit still busts.
@@ -220,8 +233,10 @@ const RUNTIME = iso(Math.max(...["pages.js", "reader.js"].map((f) => fs.statSync
 for (const pg of PAGES) {
   const file = path.join(ROOT, pg.file);
   const before = fs.readFileSync(file, "utf8");
-  // newest mtime of what actually feeds the page, taken before we rewrite it
-  pg.lastmod = iso(Math.max(...DATAABS.concat(file).map((f) => fs.statSync(f).mtimeMs)));
+  // lastmod follows only the content this page renders (pg.deps). The page's own file is
+  // deliberately excluded: we rewrite it below, so its mtime is a build timestamp, not a
+  // content date — counting it made every rebuild bump every date in the sitemap.
+  pg.lastmod = iso(Math.max(...pg.deps.map((f) => fs.statSync(path.join(ROOT, f)).mtimeMs)));
   let html = before;
 
   const root = (html.match(/data-root="([^"]*)"/) || [])[1] || "./";
@@ -243,8 +258,26 @@ for (const pg of PAGES) {
     html = html.replace(/<body\b[^>]*>/, (tag) =>
       /data-ep="[^"]*"/.test(tag) ? tag.replace(/data-ep="[^"]*"/, `data-ep="${pg.epKey}"`)
         : tag.replace(/>$/, ` data-ep="${pg.epKey}">`));
-    const out = reader.render(root, pg.epKey);
-    for (const id of ["hero", "reader", "people", "myths", "sources"]) {
+    // Registry-order neighbours and season shape, so the crossroads block is generated
+    // from the same manifest as everything else — a shell can no longer hand-write a
+    // stale episode list.
+    const L = pg.line;
+    const idx = L.eps.findIndex((x) => x.key === pg.epKey);
+    const nb = (e) => ({ path: "../" + pad(e.num) + "/", title: e.E.title, sub: e.E.subtitle });
+    const others = LINES.filter((X) => X !== L && X.eps.length);
+    const nav = {
+      prev: idx > 0 ? nb(L.eps[idx - 1]) : null,
+      next: idx < L.eps.length - 1 ? nb(L.eps[idx + 1]) : null,
+      isLast: idx === L.eps.length - 1,
+      linePath: "dynasty/" + L.dynasty + "/",
+      lineName: L.name,
+      otherLine: others.length ? { path: "dynasty/" + others[0].dynasty + "/", name: others[0].name } : null
+    };
+    const out = reader.render(root, pg.epKey, nav);
+    // ctx only exists on shells that carry the primer container; everything else is on
+    // every reader page by construction.
+    for (const id of ["hero", "reader", "ctx", "people", "myths", "sources", "next"]) {
+      if (id === "ctx" && !html.includes('id="ctx"')) continue;
       html = fill(html, id, out[id]);
       filled.push(id);
     }
@@ -264,9 +297,16 @@ for (const pg of PAGES) {
   html = html.replace(/<script src="([^"?]+\.js)(?:\?v=\d+)?"/g, `<script src="$1?v=${v}"`);
 
   if (!fs.existsSync(path.join(ROOT, pg.og))) throw new Error(`build: missing og image ${pg.og} — run npm run images`);
-  fs.writeFileSync(file, html);
-  written++;
-  console.log(`${pg.path}  ${(before.length / 1024).toFixed(1)}KB -> ${(html.length / 1024).toFixed(1)}KB  [${filled.join(",")}] +seo`);
+  // Writing only when something changed keeps the working tree reviewable and, just as
+  // important, keeps the mtimes still — a no-op rebuild is a genuine no-op.
+  if (html !== before) {
+    fs.writeFileSync(file, html);
+    written++;
+    console.log(`${pg.path}  ${(before.length / 1024).toFixed(1)}KB -> ${(html.length / 1024).toFixed(1)}KB  [${filled.join(",")}] +seo`);
+  } else {
+    unchanged++;
+    console.log(`${pg.path}  unchanged`);
+  }
 }
 
 // PNG masters stay local and are not published, so a .png reference — or a missing
@@ -303,7 +343,9 @@ fs.writeFileSync(path.join(ROOT, "sitemap.xml"), sitemap);
 
 // GitHub Pages serves 404.html for any unknown path; without it a mistyped or
 // delisted URL lands on GitHub's own error page with no way back into the site.
-// Links are absolute because a 404 can occur at any depth.
+// Links are absolute because a 404 can occur at any depth. One way in per line —
+// the home page, each season's opening story, and the reference pages — not a
+// wall of every episode URL.
 const notFound = `<!doctype html>
 <html lang="en">
 <head>
@@ -327,10 +369,11 @@ const notFound = `<!doctype html>
   <main>
     <section class="block">
       <h2>This scroll is missing</h2>
-      <p class="lede">Nothing lives at this address. What is live so far:</p>
+      <p class="lede">Nothing lives at this address. Pick up any thread:</p>
       <ul class="sources">
-        <li><a href="${BASE}/">Home</a><span class="when">dynasties · people · method</span></li>
-${LINES.slice().reverse().flatMap((L) => L.eps.slice().reverse().map((ep) => `        <li><a href="${BASE}/${ep.path}">${esc(L.name)} ${ep.num} · ${esc(ep.E.title)}</a><span class="when">${esc(ep.E.subtitle)}</span></li>`)).join("\n")}
+        <li><a href="${BASE}/">Home</a><span class="when">both seasons · people · method</span></li>
+${LINES.map((L) => `        <li><a href="${BASE}/${L.eps[0].path}">Start with ${esc(L.name)}: Episode 1 · ${esc(L.eps[0].E.title)}</a><span class="when">${esc(L.eps[0].E.subtitle)} · ${L.eps.length} episodes · free to read</span></li>`).join("\n")}
+        <li><a href="${BASE}/people/">People</a> · <a href="${BASE}/glossary/">Glossary</a> · <a href="${BASE}/method/">Method</a><span class="when">reference</span></li>
       </ul>
     </section>
   </main>
@@ -339,6 +382,6 @@ ${LINES.slice().reverse().flatMap((L) => L.eps.slice().reverse().map((ep) => `  
 `;
 fs.writeFileSync(path.join(ROOT, "404.html"), notFound);
 
-console.log(`\n${written} pages prerendered, robots.txt + sitemap.xml + 404.html written`);
+console.log(`\n${written} pages rewritten, ${unchanged} unchanged · robots.txt + sitemap.xml + 404.html written`);
 console.log(`base ${BASE}`);
 console.log(`tracking: ga4 ${TRACK.ga4 || "NOT SET"} · google-verification ${TRACK.googleSiteVerification ? "set" : "NOT SET"} · bing ${TRACK.bingSiteVerification ? "set" : "NOT SET"}   (fill in dev/tracking.json)`);

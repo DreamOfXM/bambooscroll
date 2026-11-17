@@ -1757,6 +1757,9 @@ window.SITE = {
     { hanzi: "屯田", pinyin: "túntián", en: "military agricultural colonies", def: "Soldiers farming state land to feed the army. Cao Cao's system of it is why his north outlasted everyone." },
     { hanzi: "部曲", pinyin: "bùqǔ", en: "private retainers", def: "Troops bound to a family rather than to the state. The atom of warlord power." },
     { hanzi: "禪讓", pinyin: "shànràng", en: "abdication ritual", def: "The ceremony by which a dynasty 'yields' the throne to the next. Always voluntary on paper, never in fact." },
-    { hanzi: "士人", pinyin: "shìrén", en: "scholar-gentry", def: "The literate elite whose service made any regime governable. Courts competed for them." }
+    { hanzi: "士人", pinyin: "shìrén", en: "scholar-gentry", def: "The literate elite whose service made any regime governable. Courts competed for them." },
+    { hanzi: "名", pinyin: "míng", en: "given name", def: "The birth name, used by elders and superiors — and by the man himself when speaking humbly. In the records one man may appear under name, courtesy name or office: three addresses, one person." },
+    { hanzi: "字", pinyin: "zì", en: "courtesy name", def: "The style taken at adulthood, used among equals. Kongming and Zhuge Liang are one man — Zhuge Liang is the name, Kongming the courtesy name the novel prefers." },
+    { hanzi: "謚號", pinyin: "shìhào", en: "posthumous name", def: "The name granted after death, judged by the life. 'Emperor Wu', the martial, is Cao Cao's posthumous title — which is why the annals of his reign are filed under it." }
   ]
 };

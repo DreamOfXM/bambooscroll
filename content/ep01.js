@@ -120,6 +120,67 @@ window.EP01 = {
       sima: { text: "No one won China at Red Cliff. What the fire decided was that no one would — for sixty more years.", source: "End of episode 1", tag: "note" }
     }
   ],
+  primer: {
+    when: "Winter, 208 CE · the middle Yangtze, in Jing Province",
+    situation: "Cao Cao holds the north and, since this autumn, Jing Province with its fleet. Liu Bei is fleeing south with a hundred thousand refugees. Sun Quan, the young lord of Wu, must decide within weeks whether to submit or fight — his own court is split.",
+    mapSvg: `
+<svg class="cmap" viewBox="0 0 560 360" role="img" aria-label="Schematic map of the Red Cliff campaign, winter 208 CE: the Yangtze flowing south-east, Cao Cao's route south from Xiangyang to the north bank, Liu Bei's flight to Xiakou, the allies sailing up from Chaisang">
+  <defs>
+    <marker id="m-cao" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3402a"/></marker>
+    <marker id="m-liu" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a8371"/></marker>
+    <marker id="m-ally" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#33415c"/></marker>
+  </defs>
+  <!-- rivers: Yangtze SE across the frame, Han river down from Xiangyang to the confluence -->
+  <path d="M30,90 C100,130 160,170 215,205 C265,235 320,255 380,265 C440,275 490,290 540,310" fill="none" stroke="#33415c" stroke-width="11" stroke-linecap="round" opacity="0.4"/>
+  <path d="M390,45 C380,100 395,160 410,210 C418,235 424,248 432,262" fill="none" stroke="#33415c" stroke-width="7" stroke-linecap="round" opacity="0.35"/>
+  <text class="riverlabel" x="150" y="142">Yangtze</text>
+  <text class="riverlabel" x="345" y="145">Han river</text>
+  <!-- compass -->
+  <g class="compass">
+    <line x1="525" y1="52" x2="525" y2="28"/>
+    <path d="M521,32 L525,24 L529,32 z"/>
+    <text x="519" y="66">N</text>
+  </g>
+  <!-- routes -->
+  <path class="route cao" d="M382,52 C340,75 285,95 236,110" marker-end="url(#m-cao)"/>
+  <path class="route cao" d="M215,125 C170,125 115,110 74,96" marker-end="url(#m-cao)"/>
+  <path class="route cao" d="M70,98 C120,135 190,170 274,214" marker-end="url(#m-cao)"/>
+  <path class="route liu" d="M235,128 C290,160 360,210 418,250" marker-end="url(#m-liu)"/>
+  <path class="route ally" d="M492,298 C430,285 350,262 290,243" marker-end="url(#m-ally)"/>
+  <!-- places -->
+  <g class="place"><circle class="dot" cx="392" cy="42" r="4"/><text x="400" y="38">Xiangyang</text></g>
+  <g class="place"><circle class="dot" cx="228" cy="122" r="4"/><text x="192" y="146">Changban</text></g>
+  <g class="place"><circle class="dot" cx="60" cy="86" r="4"/><text x="18" y="74">Jiangling</text></g>
+  <g class="place"><circle class="dot" cx="432" cy="264" r="4"/><text x="440" y="282">Xiakou</text></g>
+  <g class="place"><circle class="dot" cx="500" cy="304" r="4"/><text x="468" y="324">Chaisang</text></g>
+  <g class="place battle">
+    <circle class="dot" cx="290" cy="220" r="4"/><text x="300" y="214">Wulin</text>
+    <path d="M272,224 l5,7 M281,221 l-1,9 M277,218 l2,11" stroke="#b3402a" stroke-width="2" stroke-linecap="round"/>
+    <circle class="dot" cx="266" cy="248" r="4"/><text x="212" y="270">Red Cliff</text>
+  </g>
+</svg>`,
+    mapNote: "Schematic, not to scale — north up, rivers simplified. The exact site of the battle is debated: modern Chibi, Hubei, on the south bank, is the mainstream candidate, not a certainty. Drawn after Sanguozhi (Wei shu 1; Wu shu 9–10) and Zizhi Tongjian, scroll 65.",
+    sides: [
+      { name: "Cao Cao", note: "Chancellor of Han. Master of the north, and since autumn of Jing Province's fleet." },
+      { name: "Liu Bei", note: "A claimant with a famous name. In flight south, refugees in tow." },
+      { name: "Sun Quan", note: "Lord of Wu, aged 26. His advisers are leaning towards surrender." },
+      { name: "Zhou Yu", note: "Sun Quan's chief commander. He will take the fleet upriver." }
+    ]
+  },
+  // Editorial picks, not registry order. check-content verifies each title/sub against
+  // the target episode, so a rename there fails the build here instead of drifting.
+  next: [
+    {
+      id: "tk-03", path: "../03/", title: "Fire at Yiling", sub: "Yiling, 222 CE",
+      rel: "Fourteen years later", primary: true,
+      why: "The alliance that won Red Cliff broke apart, and the same river decided Jing Province again — this time it was Liu Bei's fleet that burned."
+    },
+    {
+      id: "tk-02", path: "../02/", title: "The Road to Guandu", sub: "Guandu, 200 CE",
+      rel: "Eight years before",
+      why: "The battle that gave Cao Cao the north he brought south to the Yangtze — read this first if you want his rise from the beginning."
+    }
+  ],
   myths: [
     {
       myth: "Zhuge Liang borrowed arrows with straw boats.",
@@ -152,6 +213,6 @@ window.EP01 = {
     { title: "Commentary to the Sanguozhi", author: "Pei Songzhi", date: "429 CE", detail: "Quotes the Jiangbiao zhuan, the Weilüe and the Guochong sanshi — and argues with them" },
     { title: "Zizhi Tongjian", author: "Sima Guang", date: "1084 CE", detail: "Scroll 65, the campaign of 208" },
     { title: "Generals of the South", author: "Rafe de Crespigny", date: "1990", detail: "Modern scholarly reconstruction of the Wu state and the Red Cliff campaign" },
-    { title: "The Cambridge History of China, vol. 1", author: "eds. Loewe & Shaughnessy", date: "1993", detail: "Political context of the late Han" }
+    { title: "The Cambridge History of China, vol. 1: The Ch'in and Han Empires, 221 BC–AD 220", author: "eds. Denis Twitchett and Michael Loewe", date: "1986", detail: "Political context of the late Han" }
   ]
 };

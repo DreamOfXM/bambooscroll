@@ -97,13 +97,14 @@
 
   const PAGES = {
     home() {
-      const first = LINES[0];
-      const newest = LINES[LINES.length - 1];
-      const openWith = window[first.eps[0].key];
-      const jumpTo = newest !== first && window[newest.eps[0].key];
       const threeKingdoms = lineOf("three-kingdoms");
       const threeKingdomsFirst = threeKingdoms && window[threeKingdoms.eps[0].key];
       const threeKingdomsSecond = threeKingdoms && window[threeKingdoms.eps[1].key];
+      // The featured cast follows the featured story: the opening episode's own people,
+      // resolved against the manifest. The full 115 stay one click away, not flat on the page.
+      const featured = (threeKingdomsFirst.people || [])
+        .map((q) => S.people.find((p) => p.name === q.name)).filter(Boolean).slice(0, 4);
+      const ep1 = u(threeKingdoms.eps[0].path);
       return `
       <div class="homehero homehero-season">
         ${pic("panels/ep01/20-three-banners.png", "Three banners on three hills at dawn", 'fetchpriority="high" decoding="async"')}
@@ -112,7 +113,7 @@
           <div class="kicker">Bamboo Scroll · a source-backed history comic</div>
           <h1>The Three Kingdoms,<br>before the legend.</h1>
           <p class="sub">A free English comic about the people, wars and choices that broke the Han empire — told from the histories, not from the novel.</p>
-          <p class="cta"><a class="btn" href="${u(threeKingdomsFirst.path)}">Begin the Three Kingdoms · ${esc(threeKingdomsFirst.title)}</a> <a class="plainlink homehero-link" href="${u("dynasty/three-kingdoms/")}">See the whole story →</a></p>
+          <p class="cta"><a class="btn" href="${u(threeKingdoms.eps[0].path)}">Begin the Three Kingdoms · ${esc(threeKingdomsFirst.title)}</a> <a class="plainlink homehero-link" href="${u("dynasty/three-kingdoms/")}">See the whole story →</a></p>
           <div class="hero-proof"><span>12 episodes</span><span>184–280 CE</span><span>Every line sourced</span></div>
         </div>
       </div>
@@ -129,9 +130,9 @@
         </div>
       </section>
       <section class="block home-guidance">
-        <div class="guidance-card"><span class="guidance-num">01</span><b>Read the story</b><span>Short, illustrated episodes for curious readers.</span></div>
-        <div class="guidance-card"><span class="guidance-num">02</span><b>Meet the people</b><span>Follow Cao Cao, Liu Bei, Sun Quan and the people around them.</span></div>
-        <div class="guidance-card"><span class="guidance-num">03</span><b>Check the legend</b><span>Myth Checks show where the famous novel parts ways with the record.</span></div>
+        <div class="guidance-card"><span class="guidance-num">01</span><b>Read the story</b><span>Twenty panels, eight minutes, every one cited. It opens at <a class="plainlink" href="${ep1}">Red Cliff, 208 CE</a> — the fire that made three kingdoms possible.</span></div>
+        <div class="guidance-card"><span class="guidance-num">02</span><b>Meet the people</b><span>Cao Cao — "a hero in troubled times". Zhou Yu — "like fine wine". <a class="plainlink" href="${u("people/")}">${S.people.length} people of the records</a>, each page linked to the panel where they appear.</span></div>
+        <div class="guidance-card"><span class="guidance-num">03</span><b>Check the legend</b><span>Straw boats, the east-wind altar, the empty city — the novel's most famous scenes, each set against <a class="plainlink" href="${ep1}#myths">what the sources actually say</a>.</span></div>
       </section>
       <section class="block">
         <h2>The dynasties <span class="rule"></span></h2>
@@ -145,14 +146,15 @@
         <div class="epgrid">${L.eps.map((e) => epCard(window[e.key], e.path)).join("")}</div>
       </section>`).join("")}
       <section class="block">
-        <h2>The cast so far <span class="rule"></span></h2>
-        <p class="lede">Every person page leads into the exact panel they appear in.</p>
-        <div class="people">${S.people.map((p) => personCard(p)).join("")}</div>
+        <h2>The cast <span class="rule"></span></h2>
+        <p class="lede">The four who carried 208 CE, from the episode this site opens with. Every person page leads into the exact panel they appear in.</p>
+        <div class="people">${featured.map((p) => personCard(p)).join("")}</div>
+        <p class="lede" style="margin-top:18px"><a class="plainlink" href="${u("people/")}">All ${S.people.length} people of the records →</a></p>
       </section>
       <section class="block trust">
         <h2>Why trust a comic? <span class="rule"></span></h2>
         <div class="trustgrid">
-          <div><b>Sourced to the scroll.</b> Every caption and quotation carries its book and chapter. No "it is said".</div>
+          <div><b>Sourced to the scroll.</b> The fire needs five words in the record — "the wind was fierce", <i>Sanguozhi</i>, Wu shu 10, <a class="plainlink" href="${ep1}#panel-18">panel 18</a>. Every caption and quotation carries its book and chapter. No "it is said".</div>
           <div><b>The novel stays out.</b> Romance of the Three Kingdoms is literature, not evidence. It appears only in Myth Checks.</div>
           <div><b>Disagreement shown.</b> Numbers, sites and motives the scholars argue about are tagged <i>Debated</i>, not smoothed over.</div>
           <div><b>Free to read.</b> Classrooms may print, translate and teach these comics — see the footer for the licence.</div>
@@ -165,12 +167,19 @@
       const d = dyn(PARAM);
       const L = lineOf(PARAM);
       const mine = S.people.filter((p) => p.dynasty === PARAM);
+      const first = L.eps[0];
+      const firstEp = window[first.key];
       return `
       <section class="block dynhead" style="--dync:${d.color}">
         <div class="kicker">Dynasty</div>
         <h1>${esc(d.name)} <span class="hanzi">${esc(d.hanzi)}</span></h1>
         <div class="dynyears">${yrs(d)}</div>
         <p class="lede">${esc(d.blurb)} ${esc(d.arc || "")}</p>
+      </section>
+      <section class="block start-here">
+        <div class="ctx-kicker">New here?</div>
+        <p class="sh-line">Start with <a class="plainlink" href="${u(first.path)}"><b>Episode ${first.num} · ${esc(firstEp.title)}</b></a> (${esc(firstEp.subtitle)}) — the season's opening story.</p>
+        <p class="sh-note">Episodes are numbered in story order, not calendar order. The chronology below lays every event on the timeline, so you can always see where a battle falls.</p>
       </section>
       <section class="block">
         <h2>Episodes <span class="rule"></span></h2>
@@ -270,6 +279,7 @@
         <h2>Art and licence <span class="rule"></span></h2>
         <p class="lede">All artwork is generated from our own original character models under our own art direction; no image is downloaded, traced or borrowed from any other creator. Research, script, sourcing and editing are human. Text and art are original to this site and all rights are reserved; teachers and students may reuse them for non-commercial classroom use with credit — see the footer.</p>
         <p class="lede">Translations from the classical Chinese are our own; no published translation is reused.</p>
+        <p class="lede">Maps are schematic diagrams drawn for orientation — simplified rivers, north up — never surveys; a map never settles a disputed site by itself, and a debated location is marked as debated.</p>
         <h2>Corrections <span class="rule"></span></h2>
         <p class="lede">Citing the book and chapter is what makes it possible for us to be wrong in a checkable way. If a date, a name, a place, a number or a translation here does not match the record, <a class="plainlink" href="${mail("Bamboo Scroll: correction")}">write to ${EMAIL}</a> with the episode and the panel, or the name on the person's page; a correction that holds against the source goes into the page. The same address takes suggestions for what the line should cover next.</p>
       </section>`;
