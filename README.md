@@ -97,4 +97,4 @@ Teachers and students may print, share and translate the comics for non-commerci
 
 ## License
 
-There is currently no general open-source license for the site's content. The educational permission above is the project's deliberate exception; all other reuse requires permission.
+The site's code and original content are released under the [MIT + No Capture License (MITNC-1.1)](LICENSE) — a source-available license (not OSI open source) that reserves text and data mining rights against AI companies listed as Excluded Parties. The educational permission above is a deliberate additional allowance for non-commercial classroom use with credit.
