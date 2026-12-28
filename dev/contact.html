@@ -14,4 +14,5 @@ span{position:absolute;top:4px;left:4px;background:#000c;color:#fff;font:11px mo
 const arts=[].concat(...[EP01,EP02,EP03,EP04].map((e)=>e.panels.map((p)=>p.art)));
 document.body.innerHTML=arts.map((a)=>`<figure><img loading="lazy" src="../${a.replace(/\.png$/,".webp")}"><span>${a}</span></figure>`).join("");
 </script>
+<p style="grid-column:1/-1;color:#bbb;font:12px sans-serif;text-align:center;margin:4px 0"><a style="color:#bbb" href="https://dreamofxm.github.io/bambooscroll/LICENSE">Licensed under MITNC-1.1</a></p>
 </body></html>
